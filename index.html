@@ -440,6 +440,100 @@
     const enablePushBtn = document.getElementById('enablePushBtn');
     const pushStatus = document.getElementById('pushStatus');
 
+    const authOpenBtn = document.getElementById('authOpenBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const userEmail = document.getElementById('userEmail');
+    const adminLink = document.getElementById('adminLink');
+    const authModal = document.getElementById('authModal');
+    const authForm = document.getElementById('authForm');
+    const authTitle = document.getElementById('authTitle');
+    const authHint = document.getElementById('authHint');
+    const signupFields = document.getElementById('signupFields');
+    const authSubmitBtn = document.getElementById('authSubmitBtn');
+    const toggleAuthMode = document.getElementById('toggleAuthMode');
+    const authMsg = document.getElementById('authMsg');
+
+    const installModal = document.getElementById('installModal');
+    const openInstallBtn = document.getElementById('openInstallBtn');
+    const closeInstallBtn = document.getElementById('closeInstallBtn');
+    const nativeInstallBtn = document.getElementById('nativeInstallBtn');
+
+    const ADMIN_EMAIL = 'ahmedadnan050@gmail.com';
+    let currentUser = null;
+    let allItems = [];
+    let allNotifs = [];
+    let isSignUpMode = false;
+    let deferredPrompt = null;
+
+    function isAdmin() {
+      return (currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
+    }
+
+    function canManageItem(item) {
+      return Boolean(currentUser && (item.user_id === currentUser.id || isAdmin()));
+    }
+
+    function openAuthModal(hintText = '') {
+      authMsg.textContent = '';
+      if (hintText) authHint.textContent = hintText;
+      authModal.classList.add('open');
+    }
+
+    function setAuthMode(signUp) {
+      isSignUpMode = signUp;
+      signupFields.classList.toggle('show', signUp);
+      authTitle.textContent = signUp ? 'إنشاء حساب جديد' : 'تسجيل الدخول';
+      authSubmitBtn.textContent = signUp ? 'إنشاء الحساب' : 'تسجيل الدخول';
+      toggleAuthMode.textContent = signUp ? 'عندك حساب؟ سجّل دخول' : 'ما عندك حساب؟ أنشئ حساب جديد';
+      authMsg.textContent = '';
+    }
+
+    function updateAuthUI() {
+      if (currentUser) {
+        userEmail.textContent = currentUser.user_metadata?.full_name || currentUser.email || '';
+        userEmail.style.display = 'inline-block';
+        authOpenBtn.style.display = 'none';
+        logoutBtn.style.display = 'inline-block';
+        adminLink.style.display = isAdmin() ? 'inline-block' : 'none';
+      } else {
+        userEmail.style.display = 'none';
+        authOpenBtn.style.display = 'inline-block';
+        logoutBtn.style.display = 'none';
+        adminLink.style.display = 'none';
+      }
+      render();
+    }
+
+    function prefillAddFormFromProfile() {
+      const meta = currentUser?.user_metadata || {};
+      if (meta.entity_name && !form.company.value) form.company.value = meta.entity_name;
+      if (meta.account_type) form.account_type.value = meta.account_type;
+      if (meta.governorate) form.governorate.value = meta.governorate;
+      if (meta.phone && !form.phone.value) form.phone.value = meta.phone;
+    }
+
+    function prefillFeedbackForm() {
+      const meta = currentUser?.user_metadata || {};
+      if (meta.full_name && !feedbackForm.name.value) feedbackForm.name.value = meta.full_name;
+      if ((meta.phone || currentUser?.email) && !feedbackForm.contact.value) {
+        feedbackForm.contact.value = meta.phone || currentUser?.email || '';
+      }
+    }
+
+    if (copyEmailBtn && supportEmailText) {
+      copyEmailBtn.addEventListener('click', () => {
+        const temp = document.createElement('textarea');
+        temp.value = supportEmailText.textContent.trim();
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        const old = copyEmailBtn.textContent;
+        copyEmailBtn.textContent = 'تم النسخ ✓';
+        setTimeout(() => { copyEmailBtn.textContent = old; }, 1200);
+      });
+    }
+
     // تم وضع مفتاح VAPID Public Key الخاص بك
     const VAPID_PUBLIC_KEY = 'BOA4_DKtxXTGoLsJZel7em3R1hADjsfHEj0U1ENgtPhoaxSYMLzlzHeVUd-oPtulY2IrA9RWTM6D0C_fHAIOsO8';
 
