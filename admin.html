@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة إدارة صفقة</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --danger: #b91c1c;
+      --ok: #15803d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    h1, h2, h3 { margin: 0 0 12px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 84px; resize: vertical; }
+    label.check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    label.check input { width: auto; }
+    button, .btn-link {
+      border: none;
+      border-radius: 9px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      display: inline-block;
+    }
+    button:hover, .btn-link:hover { background: var(--primary-hover); }
+    button.secondary, .btn-link.secondary { background: #334155; }
+    button.danger { background: var(--danger); }
+    button.small { padding: 6px 10px; font-size: 12px; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .msg { font-size: 14px; font-weight: 600; }
+    .msg.ok { color: var(--ok); }
+    .msg.err { color: var(--danger); }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 10px 8px;
+      text-align: right;
+      white-space: nowrap;
+    }
+    th { background: #f8fafc; color: var(--muted); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card topbar">
+      <div>
+        <h1>لوحة إدارة صفقة</h1>
+        <div id="admin-email" style="color:var(--muted);font-size:13px;">غير مسجل دخول</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <a href="./" class="btn-link secondary">الرئيسية</a>
+        <button id="logout-btn" class="secondary hidden" type="button">تسجيل خروج</button>
+      </div>
+    </div>
+
+    <!-- تسجيل الدخول -->
+    <section id="login-card" class="card" style="max-width:440px;width:100%;margin:0 auto;">
+      <h2>دخول الأدمن</h2>
+      <form id="login-form" style="display:grid;gap:12px;">
+        <input id="login-email" type="email" placeholder="البريد الإلكتروني" required />
+        <input id="login-password" type="password" placeholder="كلمة المرور" required />
+        <button type="submit">دخول</button>
+        <div id="login-msg" class="msg"></div>
+      </form>
+    </section>
+
+    <!-- محتوى اللوحة بعد التحقق -->
+    <div id="dashboard" class="hidden" style="display:grid;gap:18px;">
+      <!-- إضافة عرض جديد -->
+      <section class="card">
+        <h2>إضافة عرض جديد</h2>
+        <form id="add-listing-form">
+          <div class="grid">
+            <input name="title" placeholder="عنوان العرض (title) *" required />
+            <input name="company" placeholder="الشركة / المذخر (company) *" required />
+            <input name="account_type" placeholder="نوع الحساب (account_type)" value="warehouse" />
+            <input name="governorate" placeholder="المحافظة (governorate)" value="بابل" />
+            <input name="expiry" placeholder="الاكسباير (expiry - مثال 2027-08)" />
+            <input name="price" type="number" step="1" placeholder="السعر (price)" />
+            <input name="qty" type="number" step="1" placeholder="العدد (qty)" />
+            <input name="discount" type="number" step="1" placeholder="الخصم % (discount)" value="0" />
+            <input name="phone" placeholder="رقم الهاتف (phone)" />
+            <input name="whatsapp" placeholder="واتساب (whatsapp)" />
+            <select name="status">
+              <option value="approved" selected>approved (منشور)</option>
+              <option value="pending">pending (قيد المراجعة)</option>
+            </select>
+            <label class="check">
+              <input name="is_featured" type="checkbox" />
+              عرض مميز (is_featured)
+            </label>
+          </div>
+          <div class="actions">
+            <button type="submit">حفظ العرض</button>
+            <span id="listing-msg" class="msg"></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- إدارة العروض -->
+      <section class="card">
+        <div class="topbar">
+          <h2>إدارة العروض</h2>
+          <button id="refresh-btn" class="secondary small" type="button">تحديث القائمة</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>العرض</th>
+                <th>الشركة</th>
+                <th>المحافظة</th>
+                <th>السعر</th>
+                <th>العدد</th>
+                <th>الاكسباير</th>
+                <th>الحالة</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="listings-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- إرسال إشعار عام -->
+      <section class="card">
+        <h2>إرسال إشعار عام</h2>
+        <form id="notify-form" style="display:grid;gap:12px;max-width:600px;">
+          <input id="notify-title" placeholder="عنوان الإشعار" required />
+          <textarea id="notify-body" placeholder="نص الإشعار" required></textarea>
+          <div class="actions">
+            <button type="submit">إرسال الإشعار</button>
+            <span id="notify-msg" class="msg"></span>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <script type="module">
+    import { supabase } from './supabase-config.js';
+
+    const loginCard = document.getElementById('login-card');
+    const dashboard = document.getElementById('dashboard');
+    const adminEmailEl = document.getElementById('admin-email');
+    const logoutBtn = document.getElementById('logout-btn');
+    const loginForm = document.getElementById('login-form');
+    const loginMsg = document.getElementById('login-msg');
+    const addForm = document.getElementById('add-listing-form');
+    const listingMsg = document.getElementById('listing-msg');
+    const tbody = document.getElementById('listings-tbody');
+    const refreshBtn = document.getElementById('refresh-btn');
+    const notifyForm = document.getElementById('notify-form');
+    const notifyMsg = document.getElementById('notify-msg');
+
+    const setMsg = (el, text, ok = true) => {
+      el.textContent = text;
+      el.className = `msg ${ok ? 'ok' : 'err'}`;
+    };
+
+    const toIntOrNull = (v) => (v === '' || v === null || v === undefined ? null : parseInt(v, 10));
+    const toStrOrNull = (v) => {
+      const s = String(v ?? '').trim();
+      return s === '' ? null : s;
+    };
+
+    async function verifyAdmin(user) {
+      if (!user) return false;
+      const { data, error } = await supabase
+        .from('admin_users')
+        .select('user_id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (error || !data) return false;
+      return true;
+    }
+
+    async function loadListings() {
+      tbody.innerHTML = '<tr><td colspan="8">جاري التحميل...</td></tr>';
+      const { data, error } = await supabase
+        .from('listings')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="8" style="color:var(--danger);">خطأ: ${error.message}</td></tr>`;
+        return;
+      }
+
+      if (!data?.length) {
+        tbody.innerHTML = '<tr><td colspan="8">لا توجد عروض حالياً.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = data.map((row) => `
+        <tr data-id="${row.id}">
+          <td>${row.title ?? ''}</td>
+          <td>${row.company ?? ''}</td>
+          <td>${row.governorate ?? ''}</td>
+          <td>${row.price ?? '-'}</td>
+          <td>${row.qty ?? '-'}</td>
+          <td>${row.expiry ?? '-'}</td>
+          <td>${row.status ?? 'pending'}</td>
+          <td style="display:flex;gap:6px;">
+            <button class="small toggle-status" data-status="${row.status === 'approved' ? 'pending' : 'approved'}" type="button">
+              ${row.status === 'approved' ? 'تعليق' : 'اعتماد'}
+            </button>
+            <button class="small danger delete-row" type="button">حذف</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function initSession() {
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
+      if (!user) {
+        loginCard.classList.remove('hidden');
+        dashboard.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+        adminEmailEl.textContent = 'غير مسجل دخول';
+        return;
+      }
+
+      const isAdmin = await verifyAdmin(user);
+      if (!isAdmin) {
+        await supabase.auth.signOut();
+        setMsg(loginMsg, 'هذا الحساب لا يملك صلاحية أدمن.', false);
+        loginCard.classList.remove('hidden');
+        dashboard.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+        return;
+      }
+
+      loginCard.classList.add('hidden');
+      dashboard.classList.remove('hidden');
+      logoutBtn.classList.remove('hidden');
+      adminEmailEl.textContent = `مسجل كأدمن: ${user.email}`;
+      await loadListings();
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setMsg(loginMsg, 'جاري تسجيل الدخول...', true);
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        setMsg(loginMsg, error.message, false);
+        return;
+      }
+      await initSession();
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+      await supabase.auth.signOut();
+      location.reload();
+    });
+
+    addForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setMsg(listingMsg, 'جاري الحفظ...', true);
+
+      const fd = new FormData(addForm);
+      const payload = {
+        title: String(fd.get('title') || '').trim(),
+        company: String(fd.get('company') || '').trim(),
+        account_type: toStrOrNull(fd.get('account_type')),
+        governorate: toStrOrNull(fd.get('governorate')),
+        expiry: toStrOrNull(fd.get('expiry')),
+        price: toIntOrNull(fd.get('price')),
+        qty: toIntOrNull(fd.get('qty')),
+        discount: toIntOrNull(fd.get('discount')) ?? 0,
+        phone: toStrOrNull(fd.get('phone')),
+        whatsapp: toStrOrNull(fd.get('whatsapp')),
+        status: String(fd.get('status') || 'approved'),
+        is_featured: fd.get('is_featured') === 'on',
+      };
+
+      const { error } = await supabase.from('listings').insert([payload]);
+      if (error) {
+        setMsg(listingMsg, `خطأ: ${error.message}`, false);
+        return;
+      }
+
+      addForm.reset();
+      setMsg(listingMsg, 'تمت إضافة العرض بنجاح.', true);
+      await loadListings();
+    });
+
+    tbody.addEventListener('click', async (e) => {
+      const tr = e.target.closest('tr');
+      if (!tr) return;
+      const id = tr.dataset.id;
+
+      if (e.target.classList.contains('toggle-status')) {
+        const nextStatus = e.target.dataset.status;
+        const { error } = await supabase.from('listings').update({ status: nextStatus }).eq('id', id);
+        if (error) return alert(error.message);
+        await loadListings();
+      }
+
+      if (e.target.classList.contains('delete-row')) {
+        if (!confirm('متأكد من حذف هذا العرض؟')) return;
+        const { error } = await supabase.from('listings').delete().eq('id', id);
+        if (error) return alert(error.message);
+        await loadListings();
+      }
+    });
+
+    refreshBtn.addEventListener('click', loadListings);
+
+    notifyForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setMsg(notifyMsg, 'جاري الإرسال...', true);
+      const title = document.getElementById('notify-title').value.trim();
+      const body = document.getElementById('notify-body').value.trim();
+
+       const { error } = await supabase.from('notifications').insert([{ title, body }]);
+      if (error) {
+        setMsg(notifyMsg, `خطأ: ${error.message}`, false);
+        return;
+      }
+
+      // إرسال إشعار Web Push لكل الأجهزة المشتركة
+      const { error: pushErr } = await supabase.functions.invoke('send-push-', {
+        body: { title, body, url: './index.html' }
+      });
+
+      notifyForm.reset();
+      if (pushErr) {
+        setMsg(notifyMsg, 'تم حفظ الإشعار داخل التطبيق، لكن تعذر إرسال Push للموبايلات.', true);
+      } else {
+        setMsg(notifyMsg, 'تم إرسال الإشعار بنجاح (داخل التطبيق وللموبايلات) ✅', true);
+      }
+    });
+
+    initSession();
+  </script>
+</body>
+</html>

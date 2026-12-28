@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صفقة - سوق التصفية الدوائية</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./logo-512.png" />
+  <link rel="apple-touch-icon" href="./logo-512.png" />
+  <meta name="theme-color" content="#0C4A42" />
+  <style>
+    :root {
+      --teal: #0C4A42;
+      --coral: #E75A24;
+      --bg: #F4F7F6;
+      --card: #FFFFFF;
+      --text: #162220;
+      --muted: #5C6F6B;
+      --border: #DCE6E3;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--teal); color: #fff; padding: 14px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      position: sticky; top: 0; z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.2rem; }
+    .brand img { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; background: #fff; }
+    header a { color: #fff; text-decoration: none; font-size: 0.88rem; opacity: 0.95; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .auth-btn {
+      background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.35);
+      padding: 6px 12px; border-radius: 9px; font-size: 0.84rem; cursor: pointer; font-weight: 600;
+    }
+    .notif-btn {
+      position: relative; background: rgba(255,255,255,0.16); color: #fff;
+      border: 1px solid rgba(255,255,255,0.35); padding: 6px 10px; border-radius: 9px;
+      font-size: 1rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .notif-badge {
+      position: absolute; top: -5px; right: -5px; background: var(--coral); color: #fff;
+      border-radius: 999px; font-size: 0.68rem; font-weight: 700; padding: 1px 5px;
+      min-width: 17px; text-align: center; display: none;
+    }
+    .user-email { font-size: 0.82rem; opacity: 0.95; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    main { max-width: 960px; margin: 20px auto; padding: 0 16px 40px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    input, select, textarea, button {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 0.95rem;
+    }
+    input, select, textarea { background: #fff; flex: 1; min-width: 160px; width: 100%; }
+    textarea { min-height: 95px; resize: vertical; }
+    button { background: var(--coral); color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button.secondary { background: var(--teal); }
+    button.danger { background: #B91C1C; color: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .card.featured { border: 2px solid var(--coral); }
+    .card-img { width: 100%; height: 150px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); background: #f9fbfa; }
+    .badge {
+      display: inline-block; background: #E7F3F1; color: var(--teal);
+      padding: 3px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+    }
+    .price { font-size: 1.15rem; font-weight: 800; color: var(--teal); }
+    .meta { color: var(--muted); font-size: 0.88rem; }
+    .actions { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; flex-wrap: wrap; }
+    .actions a, .actions .del-btn {
+      flex: 1; text-align: center; text-decoration: none; padding: 9px; border-radius: 9px;
+      font-weight: 600; font-size: 0.88rem; min-width: 80px;
+    }
+    .call { background: var(--teal); color: #fff; }
+    .wa { background: #16A34A; color: #fff; }
+    .del-btn { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; cursor: pointer; }
+    .locked-contact {
+      flex: 1; text-align: center; padding: 9px; border-radius: 9px;
+      background: #E7F3F1; color: var(--teal); border: 1px dashed var(--teal);
+      font-weight: 600; font-size: 0.86rem; cursor: pointer;
+    }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #fff; width: 100%; max-width: 480px; border-radius: 16px; padding: 18px;
+      display: flex; flex-direction: column; gap: 10px; max-height: 90vh; overflow: auto;
+    }
+    .contact-box {
+      background: #E7F3F1; border: 1px solid #C6DFDA; border-radius: 12px; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px; font-size: 0.88rem;
+    }
+    .contact-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .contact-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .contact-actions a, .contact-actions button {
+      text-decoration: none; padding: 6px 10px; border-radius: 8px; font-size: 0.82rem; font-weight: 600;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.82rem; font-weight: 700; color: var(--teal); }
+    .img-preview { width: 100%; max-height: 150px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); display: none; margin-top: 4px; }
+    .signup-fields { display: none; flex-direction: column; gap: 10px; }
+    .signup-fields.show { display: flex; }
+    .install-banner {
+      background: #E7F3F1; border: 1px solid #C6DFDA; color: var(--teal);
+      border-radius: 12px; padding: 10px 14px; margin-bottom: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 0.9rem;
+    }
+    .install-banner button {
+      background: var(--teal); color: #fff; padding: 7px 12px; border-radius: 8px;
+      font-size: 0.84rem; border: none; cursor: pointer; font-weight: 600;
+    }
+    .install-step {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 0.9rem; line-height: 1.6;
+    }
+    .notif-item {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .notif-item strong { color: var(--teal); font-size: 0.92rem; }
+    .notif-item p { margin: 0; font-size: 0.86rem; color: var(--text); }
+    .notif-item span { font-size: 0.75rem; color: var(--muted); }
+    footer {
+      max-width: 960px; margin: 12px auto 32px; padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      border-top: 1px solid var(--border); color: var(--muted); font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img id="brandLogo" src="./logo-512.png" alt="صفقة" />
+      <span>صفقة</span>
+    </div>
+    <div class="header-actions">
+      <button id="notifOpenBtn" class="notif-btn" type="button" title="الإشعارات">
+        🔔
+        <span id="notifBadge" class="notif-badge">0</span>
+      </button>
+      <span id="userEmail" class="user-email" style="display:none"></span>
+      <button id="authOpenBtn" class="auth-btn" type="button">دخول / حساب جديد</button>
+      <button id="logoutBtn" class="auth-btn" type="button" style="display:none">خروج</button>
+      <a id="adminLink" href="./admin.html" style="display:none">لوحة الإدارة</a>
+    </div>
+  </header>
+
+  <main>
+    <div id="installBanner" class="install-banner">
+      <span>📲 ثبّت تطبيق <strong>صفقة</strong> على موبايلك للوصول السريع للعروض!</span>
+      <button id="openInstallBtn" type="button">طريقة التثبيت</button>
+    </div>
+
+    <div class="bar">
+      <input id="searchInput" type="search" placeholder="ابحث عن دواء أو شركة..." />
+      <select id="govFilter">
+        <option value="">كل المحافظات</option>
+        <option value="بابل">بابل</option>
+        <option value="بغداد">بغداد</option>
+        <option value="النجف">النجف</option>
+        <option value="كربلاء">كربلاء</option>
+        <option value="البصرة">البصرة</option>
+      </select>
+      <button id="openAddBtn">+ إضافة عرض</button>
+    </div>
+
+    <div id="listingsGrid" class="grid"></div>
+  </main>
+
+  <footer>
+    <span>صفقة — سوق التصفية الدوائية</span>
+    <button id="openFeedbackBtn" class="secondary" type="button">💬 تواصل / شكوى / رأيك</button>
+  </footer>
+
+  <!-- نافذة التواصل والشكاوى والآراء -->
+  <div id="feedbackModal" class="modal-bg">
+    <form id="feedbackForm" class="modal">
+      <h3 style="margin:0;color:var(--teal)">💬 تواصل معنا، صندوق شكاوى أو رأيك</h3>
+
+      <div class="contact-box">
+        <div class="contact-row">
+          <span>📞 الهاتف / واتساب: <strong id="supportPhoneText">07800000000</strong></span>
+          <div class="contact-actions">
+            <a class="call" href="tel:07800000000">اتصال</a>
+            <a class="wa" target="_blank" rel="noopener" href="https://wa.me/9647800000000">واتساب</a>
+          </div>
+        </div>
+        <div class="contact-row">
+          <span>✉️ البريد: <strong id="supportEmailText">ahmedadnan050@gmail.com</strong></span>
+          <div class="contact-actions">
+            <button type="button" class="secondary" id="copyEmailBtn">نسخ الإيميل</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="meta" style="margin:0">أو أرسل رسالتك مباشرة (رأي، شكوى، أو استفسار):</p>
+
+      <div class="field">
+        <label>نوع الرسالة *</label>
+        <select name="category" required>
+          <option value="suggestion">رأي / اقتراح تحسين</option>
+          <option value="complaint">شكوى أو إبلاغ عن مشكلة</option>
+          <option value="contact">تواصل عام</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>الاسم *</label>
+        <input name="name" required placeholder="مثال: د. أحمد أو اسم الصيدلية" />
+      </div>
+
+      <div class="field">
+        <label>رقم هاتف أو بريد إلكتروني للتواصل *</label>
+        <input name="contact" required placeholder="مثال: 078XXXXXXXX أو email@example.com" />
+      </div>
+
+      <div class="field">
+        <label>الرسالة *</label>
+        <textarea name="message" required placeholder="اكتب رأيك أو تفاصيل الشكوى أو الاستفسار..."></textarea>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <button id="submitFeedbackBtn" type="submit" style="flex:1">إرسال الرسالة</button>
+        <button type="button" id="closeFeedbackBtn" class="secondary">إغلاق</button>
+      </div>
+      <div id="feedbackMsg" class="meta"></div>
+    </form>
+  </div>
+
+  <!-- نافذة إضافة عرض جديد -->
+  <div id="addModal" class="modal-bg">
+    <form id="addForm" class="modal">
+      <h3 style="margin:0;color:var(--teal)">إضافة عرض جديد</h3>
+
+      <div class="field">
+        <label>اسم الدواء / الصنف *</label>
+        <input name="title" required placeholder="مثال: Moxilen 500mg cap" />
+      </div>
+
+      <div class="field">
+        <label>اسم الشركة أو المذخر *</label>
+        <input name="company" required placeholder="مثال: مذخر أدوية الإسراء" />
+      </div>
+
+      <div class="field">
+        <label>نوع الحساب *</label>
+        <select name="account_type" required>
+          <option value="warehouse">مذخر</option>
+          <option value="pharmacy">صيدلية</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>المحافظة *</label>
+        <select name="governorate" required>
+          <option value="بابل">بابل</option>
+          <option value="بغداد">بغداد</option>
+          <option value="النجف">النجف</option>
+          <option value="كربلاء">كربلاء</option>
+          <option value="البصرة">البصرة</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>تاريخ النفاذ (Expiry) *</label>
+        <input name="expiry" required placeholder="مثال: 06/2027" />
+      </div>
+
+      <div class="field">
+        <label>السعر (دينار عراقي) *</label>
+        <input name="price" type="number" required placeholder="مثال: 6000" />
+      </div>
+
+      <div class="field">
+        <label>نسبة الخصم % (اختياري)</label>
+        <input name="discount" type="number" placeholder="اتركه فارغاً إذا لا يوجد خصم (مثال: 20)" />
+      </div>
+
+      <div class="field">
+        <label>الكمية المتوفرة *</label>
+        <input name="qty" type="number" required placeholder="مثال: 20" />
+      </div>
+
+      <div class="field">
+        <label>رقم الهاتف للاتصال *</label>
+        <input name="phone" type="tel" required placeholder="مثال: 078XXXXXXXX" />
+      </div>
+
+      <div class="field">
+        <label>رقم الواتساب (بدون +) *</label>
+        <input name="whatsapp" type="tel" required placeholder="مثال: 96478XXXXXXXX" />
+      </div>
+
+      <div class="field">
+        <label>صورة المنتج (اختياري)</label>
+        <input id="imageInput" name="image" type="file" accept="image/*" />
+        <img id="imagePreview" class="img-preview" alt="معاينة الصورة" />
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <button id="submitAddBtn" type="submit" style="flex:1">نشر العرض الآن</button>
+        <button type="button" id="closeAddBtn" class="secondary">إلغاء</button>
+      </div>
+      <div id="formMsg" class="meta"></div>
+    </form>
+  </div>
+
+  <!-- نافذة الإشعارات -->
+  <div id="notifModal" class="modal-bg">
+    <div class="modal">
+      <h3 style="margin:0;color:var(--teal)">🔔 الإشعارات</h3>
+      <button id="enablePushBtn" type="button" style="background:var(--coral);width:100%">
+        📲 تفعيل إشعارات شاشة الموبايل
+      </button>
+      <div id="pushStatus" class="meta"></div>
+      <div id="notifList" style="display:flex;flex-direction:column;gap:8px">
+        <p class="meta">جاري تحميل الإشعارات...</p>
+      </div>
+      <button type="button" id="closeNotifBtn" class="secondary" style="margin-top:4px">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- نافذة تسجيل الدخول وإنشاء حساب -->
+  <div id="authModal" class="modal-bg">
+    <form id="authForm" class="modal">
+      <h3 id="authTitle" style="margin:0;color:var(--teal)">تسجيل الدخول</h3>
+      <p id="authHint" class="meta" style="margin:0">سجّل دخولك أو أنشئ حساباً حتى تكدر تنشر عروض أو تتواصل ويا المذاخر والصيدليات.</p>
+
+      <div id="signupFields" class="signup-fields">
+        <div class="field">
+          <label>الاسم الكامل *</label>
+          <input name="full_name" placeholder="مثال: د. أحمد عدنان" />
+        </div>
+        <div class="field">
+          <label>نوع الحساب *</label>
+          <select name="account_type">
+            <option value="pharmacy">صيدلية</option>
+            <option value="warehouse">مذخر</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>اسم الصيدلية أو المذخر *</label>
+          <input name="entity_name" placeholder="مثال: صيدلية الشفاء" />
+        </div>
+        <div class="field">
+          <label>رقم الهاتف *</label>
+          <input name="phone" type="tel" placeholder="مثال: 077XXXXXXXX" />
+        </div>
+        <div class="field">
+          <label>المحافظة *</label>
+          <select name="governorate">
+            <option value="بابل">بابل</option>
+            <option value="بغداد">بغداد</option>
+            <option value="النجف">النجف</option>
+            <option value="كربلاء">كربلاء</option>
+            <option value="البصرة">البصرة</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>العنوان التفصيلي *</label>
+          <input name="address" placeholder="الشارع / المنطقة" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>البريد الإلكتروني *</label>
+        <input name="email" type="email" required placeholder="example@email.com" />
+      </div>
+      <div class="field">
+        <label>كلمة المرور *</label>
+        <input name="password" type="password" required minlength="6" placeholder="6 أحرف أو أرقام على الأقل" />
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <button id="authSubmitBtn" type="submit" style="flex:1">تسجيل الدخول</button>
+        <button type="button" id="closeAuthBtn" class="secondary">إلغاء</button>
+      </div>
+      <button type="button" id="toggleAuthMode" style="background:none;color:var(--teal);padding:4px;font-size:0.88rem;border:none;cursor:pointer;text-align:center">
+        ما عندك حساب؟ أنشئ حساب جديد
+      </button>
+      <div id="authMsg" class="meta"></div>
+    </form>
+  </div>
+
+  <!-- نافذة شرح تثبيت التطبيق على الموبايل -->
+  <div id="installModal" class="modal-bg">
+    <div class="modal">
+      <h3 style="margin:0;color:var(--teal)">📲 تثبيت تطبيق صفقة على موبايلك</h3>
+      <div class="install-step">
+        <strong>🍎 للآيفون (iPhone - Safari):</strong><br />
+        1. افتح الموقع بمتصفح <strong>Safari</strong>.<br />
+        2. اضغط على زر المشاركة <strong>(Share ⬆️)</strong> بأسفل الشاشة.<br />
+        3. اختر <strong>«إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</strong> ثم اضغط <strong>إضافة</strong>.
+      </div>
+      <div class="install-step">
+        <strong>🤖 للأندرويد (Android - Chrome):</strong><br />
+        1. اضغط على النقاط الثلاث <strong>(⋮)</strong> أعلى المتصفح.<br />
+        2. اختر <strong>«تثبيت التطبيق»</strong> أو <strong>«الإضافة إلى الشاشة الرئيسية»</strong>.<br />
+        <button id="nativeInstallBtn" type="button" style="display:none;margin-top:8px;width:100%;background:var(--coral)">
+          تثبيت مباشر الآن
+        </button>
+      </div>
+      <button type="button" id="closeInstallBtn" class="secondary" style="margin-top:4px">حسناً، فهمت</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { supabase } from './supabase-config.js';
+
+    const grid = document.getElementById('listingsGrid');
+    const searchInput = document.getElementById('searchInput');
+    const govFilter = document.getElementById('govFilter');
+    const modal = document.getElementById('addModal');
+    const form = document.getElementById('addForm');
+    const submitAddBtn = document.getElementById('submitAddBtn');
+    const formMsg = document.getElementById('formMsg');
+    const imageInput = document.getElementById('imageInput');
+    const imagePreview = document.getElementById('imagePreview');
+
+    const feedbackModal = document.getElementById('feedbackModal');
+    const feedbackForm = document.getElementById('feedbackForm');
+    const openFeedbackBtn = document.getElementById('openFeedbackBtn');
+    const closeFeedbackBtn = document.getElementById('closeFeedbackBtn');
+    const submitFeedbackBtn = document.getElementById('submitFeedbackBtn');
+    const feedbackMsg = document.getElementById('feedbackMsg');
+    const copyEmailBtn = document.getElementById('copyEmailBtn');
+    const supportEmailText = document.getElementById('supportEmailText');
+
+    const notifOpenBtn = document.getElementById('notifOpenBtn');
+    const notifModal = document.getElementById('notifModal');
+    const closeNotifBtn = document.getElementById('closeNotifBtn');
+    const notifList = document.getElementById('notifList');
+    const notifBadge = document.getElementById('notifBadge');
+    const enablePushBtn = document.getElementById('enablePushBtn');
+    const pushStatus = document.getElementById('pushStatus');
+
+    // تم وضع مفتاح VAPID Public Key الخاص بك
+    const VAPID_PUBLIC_KEY = 'BOA4_DKtxXTGoLsJZel7em3R1hADjsfHEj0U1ENgtPhoaxSYMLzlzHeVUd-oPtulY2IrA9RWTM6D0C_fHAIOsO8';
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
+    }
+
+    enablePushBtn.addEventListener('click', async () => {
+      try {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+          pushStatus.textContent = 'متصفحك ما يدعم إشعارات Push (بالآيفون لازم تثبّت التطبيق على الشاشة الرئيسية أولاً).';
+          return;
+        }
+        if (VAPID_PUBLIC_KEY.includes('PUT_YOUR_')) {
+          pushStatus.textContent = 'لازم تخلّي VAPID_PUBLIC_KEY الحقيقي داخل index.html أولاً.';
+          return;
+        }
+
+        enablePushBtn.disabled = true;
+        pushStatus.textContent = 'جاري طلب الإذن...';
+
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') {
+          pushStatus.textContent = 'تم رفض إذن الإشعارات.';
+          enablePushBtn.disabled = false;
+          return;
+        }
+
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+
+        const subJson = sub.toJSON();
+        const { error } = await supabase.from('push_subscriptions').upsert({
+          user_id: currentUser?.id || null,
+          endpoint: subJson.endpoint,
+          p256dh: subJson.keys?.p256dh || '',
+          auth: subJson.keys?.auth || ''
+        }, { onConflict: 'endpoint' });
+
+        if (error) {
+          pushStatus.textContent = `تعذر حفظ الاشتراك: ${error.message}`;
+          enablePushBtn.disabled = false;
+          return;
+        }
+
+        pushStatus.textContent = '✅ تم تفعيل إشعارات الموبايل بنجاح!';
+        enablePushBtn.textContent = 'الإشعارات مفعّلة ✓';
+      } catch (err) {
+        pushStatus.textContent = `حدث خطأ: ${err.message || err}`;
+        enablePushBtn.disabled = false;
+      }
+    });
+
+    openFeedbackBtn.addEventListener('click', () => {
+      prefillFeedbackForm();
+      feedbackMsg.textContent = '';
+      feedbackModal.classList.add('open');
+    });
+    closeFeedbackBtn.addEventListener('click', () => feedbackModal.classList.remove('open'));
+
+    feedbackForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      submitFeedbackBtn.disabled = true;
+      feedbackMsg.textContent = 'جاري إرسال رسالتك...';
+      const fd = new FormData(feedbackForm);
+
+      try {
+        const payload = {
+          user_id: currentUser?.id || null,
+          category: String(fd.get('category') || 'suggestion'),
+          name: String(fd.get('name') || '').trim(),
+          contact: String(fd.get('contact') || '').trim(),
+          message: String(fd.get('message') || '').trim()
+        };
+
+        const { error } = await supabase.from('feedback').insert(payload);
+        if (error) {
+          feedbackMsg.textContent = `تعذر إرسال الرسالة: ${error.message}`;
+          submitFeedbackBtn.disabled = false;
+          return;
+        }
+
+        feedbackForm.reset();
+        feedbackMsg.textContent = 'شكراً لك! تم استلام رسالتك بنجاح.';
+        setTimeout(() => {
+          feedbackModal.classList.remove('open');
+          feedbackMsg.textContent = '';
+          submitFeedbackBtn.disabled = false;
+        }, 900);
+      } catch (_err) {
+        feedbackMsg.textContent = 'حدث خطأ أثناء الإرسال، حاول مرة أخرى.';
+        submitFeedbackBtn.disabled = false;
+      }
+    });
+
+    imageInput.addEventListener('change', () => {
+      const file = imageInput.files?.[0];
+      if (!file) {
+        imagePreview.style.display = 'none';
+        imagePreview.src = '';
+        return;
+      }
+      imagePreview.src = URL.createObjectURL(file);
+      imagePreview.style.display = 'block';
+    });
+
+    function render() {
+      const q = searchInput.value.trim().toLowerCase();
+      const gov = govFilter.value;
+      const items = allItems.filter((item) => {
+        const matchGov = !gov || item.governorate === gov;
+        const matchQ = !q || item.title.toLowerCase().includes(q) || item.company.toLowerCase().includes(q);
+        return matchGov && matchQ;
+      });
+
+      if (!items.length) {
+        grid.innerHTML = '<p class="meta">لا توجد عروض متاحة حالياً.</p>';
+        return;
+      }
+
+      grid.innerHTML = items.map((item) => `
+        <article class="card ${item.is_featured ? 'featured' : ''}">
+          ${item.image_url ? `<img class="card-img" src="${item.image_url}" alt="${item.title}" loading="lazy" />` : ''}
+          <div>
+            <span class="badge">${item.account_type === 'warehouse' ? 'مذخر' : 'صيدلية'}</span>
+            ${item.is_featured ? '<span class="badge" style="background:#FDECE6;color:var(--coral)">مميز</span>' : ''}
+            ${currentUser && item.user_id === currentUser.id ? '<span class="badge" style="background:#EEF2FF;color:#3730A3">عرضي</span>' : ''}
+          </div>
+          <h3 style="margin:0">${item.title}</h3>
+          <div class="meta">${item.company} — ${item.governorate}</div>
+          <div class="meta">النفاذ: ${item.expiry} | الكمية: ${item.qty}</div>
+          <div class="price">${item.price} ${item.discount ? `(خصم ${item.discount}%)` : ''}</div>
+          <div class="actions">
+            ${currentUser ? `
+              <a class="call" href="tel:${item.phone}">اتصال</a>
+              <a class="wa" target="_blank" rel="noopener" href="https://wa.me/${String(item.whatsapp || '').replace(/\D/g, '')}">واتساب</a>
+              ${canManageItem(item) ? `<button type="button" class="del-btn" data-delete-id="${item.id}">حذف</button>` : ''}
+            ` : `
+              <button type="button" class="locked-contact" data-require-auth="1">🔒 سجّل دخول للتواصل</button>
+            `}
+          </div>
+        </article>
+      `).join('');
+
+      grid.querySelectorAll('[data-require-auth]').forEach((btn) => {
+        btn.addEventListener('click', () => openAuthModal('لازم تسجّل دخول حتى يظهرلك رقم الاتصال والواتساب.'));
+      });
+
+      grid.querySelectorAll('[data-delete-id]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-delete-id');
+          if (!id) return;
+          btn.disabled = true;
+          btn.textContent = '...';
+          try {
+            const { error } = await supabase.from('listings').delete().eq('id', id);
+            if (error) {
+              btn.disabled = false;
+              btn.textContent = 'حذف';
+              return;
+            }
+            allItems = allItems.filter((x) => String(x.id) !== String(id));
+            render();
+          } catch (_err) {
+            btn.disabled = false;
+            btn.textContent = 'حذف';
+          }
+        });
+      });
+    }
+
+    async function loadListings() {
+      try {
+        const { data, error } = await supabase
+          .from('listings')
+          .select('*')
+          .eq('status', 'approved')
+          .order('is_featured', { ascending: false })
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          grid.innerHTML = `<p class="meta">تعذر تحميل العروض: ${error.message}</p>`;
+          return;
+        }
+        allItems = data || [];
+        render();
+      } catch (_err) {
+        grid.innerHTML = '<p class="meta">تعذر الاتصال بالسيرفر لتحميل العروض.</p>';
+      }
+    }
+
+    async function loadNotifications() {
+      try {
+        const { data, error } = await supabase
+          .from('notifications')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(20);
+
+        if (error) {
+          notifList.innerHTML = '<p class="meta">لا توجد إشعارات حالياً.</p>';
+          return;
+        }
+
+        allNotifs = data || [];
+        if (allNotifs.length > 0) {
+          notifBadge.textContent = allNotifs.length;
+          notifBadge.style.display = 'inline-block';
+        } else {
+          notifBadge.style.display = 'none';
+        }
+
+        if (!allNotifs.length) {
+          notifList.innerHTML = '<p class="meta">لا توجد إشعارات حالياً.</p>';
+          return;
+        }
+
+        notifList.innerHTML = allNotifs.map((n) => `
+          <div class="notif-item">
+            <strong>${n.title || 'إشعار جديد'}</strong>
+            <p>${n.message || n.body || ''}</p>
+            <span>${n.created_at ? new Date(n.created_at).toLocaleString('ar-IQ') : ''}</span>
+          </div>
+        `).join('');
+      } catch (_err) {
+        notifList.innerHTML = '<p class="meta">تعذر تحميل الإشعارات.</p>';
+      }
+    }
+
+    notifOpenBtn.addEventListener('click', () => {
+      notifModal.classList.add('open');
+      notifBadge.style.display = 'none';
+      loadNotifications();
+    });
+    closeNotifBtn.addEventListener('click', () => notifModal.classList.remove('open'));
+
+    searchInput.addEventListener('input', render);
+    govFilter.addEventListener('change', render);
+    document.getElementById('openAddBtn').addEventListener('click', () => {
+      if (!currentUser) {
+        openAuthModal('لازم تسجّل دخول حتى تكدر تضيف عرض جديد.');
+        return;
+      }
+      prefillAddFormFromProfile();
+      formMsg.textContent = '';
+      modal.classList.add('open');
+    });
+    document.getElementById('closeAddBtn').addEventListener('click', () => modal.classList.remove('open'));
+
+    authOpenBtn.addEventListener('click', () => {
+      setAuthMode(false);
+      openAuthModal();
+    });
+    document.getElementById('closeAuthBtn').addEventListener('click', () => authModal.classList.remove('open'));
+    toggleAuthMode.addEventListener('click', () => setAuthMode(!isSignUpMode));
+    logoutBtn.addEventListener('click', async () => {
+      await supabase.auth.signOut();
+    });
+
+    openInstallBtn.addEventListener('click', () => installModal.classList.add('open'));
+    closeInstallBtn.addEventListener('click', () => installModal.classList.remove('open'));
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      nativeInstallBtn.style.display = 'block';
+    });
+    nativeInstallBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      nativeInstallBtn.style.display = 'none';
+      installModal.classList.remove('open');
+    });
+
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authMsg.textContent = 'جاري المعالجة...';
+      const fd = new FormData(authForm);
+      const email = String(fd.get('email') || '').trim();
+      const password = String(fd.get('password') || '');
+
+      try {
+        const result = isSignUpMode
+          ? await supabase.auth.signUp({
+              email,
+              password,
+              options: {
+                data: {
+                  full_name: String(fd.get('full_name') || '').trim(),
+                  account_type: String(fd.get('account_type') || 'pharmacy'),
+                  entity_name: String(fd.get('entity_name') || '').trim(),
+                  phone: String(fd.get('phone') || '').trim(),
+                  governorate: String(fd.get('governorate') || ''),
+                  address: String(fd.get('address') || '').trim()
+                }
+              }
+            })
+          : await supabase.auth.signInWithPassword({ email, password });
+
+        if (result.error) {
+          authMsg.textContent = `خطأ: ${result.error.message}`;
+          return;
+        }
+
+        authForm.reset();
+        if (isSignUpMode && !result.data.session) {
+          authMsg.textContent = 'تم إنشاء حسابك بنجاح! أرسلنا رسالة تفعيل إلى بريدك الإلكتروني، يرجى فتحها وتأكيد الحساب ثم تسجيل الدخول.';
+          return;
+        }
+        authModal.classList.remove('open');
+        authMsg.textContent = '';
+      } catch (_err) {
+        authMsg.textContent = 'تعذر الاتصال بالسيرفر، حاول مرة أخرى.';
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser) {
+        modal.classList.remove('open');
+        openAuthModal('انتهت جلستك، يرجى تسجيل الدخول من جديد.');
+        return;
+      }
+
+      submitAddBtn.disabled = true;
+      formMsg.textContent = 'جاري رفع الصورة ونشر العرض...';
+      const fd = new FormData(form);
+      const waClean = String(fd.get('whatsapp') || '').replace(/\D/g, '');
+
+      try {
+        let imageUrl = null;
+        const imgFile = imageInput.files?.[0];
+        if (imgFile) {
+          if (imgFile.size > 5 * 1024 * 1024) {
+            formMsg.textContent = 'حجم الصورة كبير جداً (الحد الأقصى 5MB).';
+            submitAddBtn.disabled = false;
+            return;
+          }
+          const ext = (imgFile.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+          const filePath = `${currentUser.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+          const { error: upErr } = await supabase.storage
+            .from('listings')
+            .upload(filePath, imgFile, { cacheControl: '3600', upsert: false });
+
+          if (upErr) {
+            formMsg.textContent = `فشل رفع الصورة: ${upErr.message} (تأكد من تشغيل سياسات Storage لـ bucket listings)`;
+            submitAddBtn.disabled = false;
+            return;
+          }
+
+          const { data: pubData } = supabase.storage.from('listings').getPublicUrl(filePath);
+          imageUrl = pubData?.publicUrl || null;
+          if (!imageUrl) {
+            formMsg.textContent = 'تم رفع الصورة لكن تعذر استخراج رابطها العام.';
+            submitAddBtn.disabled = false;
+            return;
+          }
+        }
+
+        const payload = {
+          user_id: currentUser.id,
+          title: String(fd.get('title') || '').trim(),
+          company: String(fd.get('company') || '').trim(),
+          account_type: fd.get('account_type'),
+          governorate: fd.get('governorate'),
+          expiry: String(fd.get('expiry') || '').trim(),
+          price: Number(fd.get('price')),
+          discount: Number(fd.get('discount') || 0),
+          qty: Number(fd.get('qty')),
+          phone: String(fd.get('phone') || '').trim(),
+          whatsapp: waClean,
+          status: 'approved',
+          is_featured: false
+        };
+        if (imageUrl) payload.image_url = imageUrl;
+
+        const { error } = await supabase.from('listings').insert(payload);
+        if (error) {
+          formMsg.textContent = error.message === 'Load failed'
+            ? 'تعذر الاتصال بالسيرفر، تأكد من الإنترنت وأعد المحاولة.'
+            : `خطأ: ${error.message}`;
+          submitAddBtn.disabled = false;
+          return;
+        }
+
+        form.reset();
+        imagePreview.style.display = 'none';
+        imagePreview.src = '';
+        formMsg.textContent = 'تم نشر العرض والصور بنجاح!';
+        await loadListings();
+        setTimeout(() => {
+          modal.classList.remove('open');
+          formMsg.textContent = '';
+          submitAddBtn.disabled = false;
+        }, 900);
+      } catch (_err) {
+        formMsg.textContent = 'حدث خطأ غير متوقع أثناء نشر العرض.';
+        submitAddBtn.disabled = false;
+      }
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    supabase.auth.getSession().then(({ data }) => {
+      currentUser = data?.session?.user || null;
+      updateAuthUI();
+    });
+    supabase.auth.onAuthStateChange((_event, session) => {
+      currentUser = session?.user || null;
+      updateAuthUI();
+    });
+
+    loadListings();
+    loadNotifications();
+  </script>
+</body>
+</html>
