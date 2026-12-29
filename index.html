@@ -177,6 +177,26 @@
     .msg-bubble.me { align-self: flex-start; background: var(--teal); color: #fff; }
     .msg-bubble.other { align-self: flex-end; background: #fff; color: var(--text); border: 1px solid var(--border); }
     .msg-bubble small { font-size: 0.7rem; opacity: 0.8; }
+    .fav-btn {
+      position: absolute; top: 10px; left: 10px;
+      background: rgba(255,255,255,0.92); border: 1px solid var(--border);
+      border-radius: 50%; width: 34px; height: 34px; padding: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; cursor: pointer; z-index: 2;
+    }
+    .filter-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      background: #E7F3F1; border: 1px solid #C6DFDA; color: var(--teal);
+      border-radius: 12px; padding: 8px 12px; margin-bottom: 14px; font-size: 0.9rem; font-weight: 600;
+    }
+    .filter-banner.show { display: flex; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="./logo-512.png" alt="صفقة" onerror="this.style.display='none'" />
+      <span>صفقة</span>
     </div>
     <div class="header-actions">
       <button id="notifOpenBtn" class="notif-btn" type="button" title="الإشعارات">
@@ -630,6 +650,19 @@
     let favIds = JSON.parse(localStorage.getItem('safqa_favs') || '[]');
     let activeChatPartner = null; // { id, name, listingId, listingTitle }
     let chatPollTimer = null;
+
+    function canManageItem(item) {
+      if (!currentUser) return false;
+      const isAdmin = (currentUser.email || '').toLowerCase() === ADMIN_EMAIL;
+      return isAdmin || (item.user_id && item.user_id === currentUser.id);
+    }
+
+    function updateAuthUI() {
+      if (currentUser) {
+        authOpenBtn.style.display = 'none';
+        logoutBtn.style.display = 'inline-block';
+        userEmail.style.display = 'inline-block';
+        userEmail.textContent = currentUser.email || '';
         const isAdmin = (currentUser.email || '').toLowerCase() === ADMIN_EMAIL;
         adminLink.style.display = isAdmin ? 'inline-block' : 'none';
       } else {
