@@ -305,15 +305,21 @@
       }
 
       // إرسال إشعار Web Push لكل الأجهزة المشتركة
-      const { error: pushErr } = await supabase.functions.invoke('send-push-', {
+      const { data: pushData, error: pushErr } = await supabase.functions.invoke('send-push-', {
         body: { title, body, url: './index.html' }
       });
 
       notifyForm.reset();
       if (pushErr) {
-        setMsg(notifyMsg, `تم حفظ الإشعار، لكن تعذر Push: ${pushErr.message || pushErr}`, false);
+        let details = pushErr.message || String(pushErr);
+        try {
+          if (pushErr.context && typeof pushErr.context.text === 'function') {
+            details = await pushErr.context.text();
+          }
+        } catch (_err) {}
+        setMsg(notifyMsg, `تم حفظ الإشعار، لكن تعذر Push: ${details}`, false);
       } else {
-        setMsg(notifyMsg, 'تم إرسال الإشعار بنجاح (داخل التطبيق وللموبايلات) ✅', true);
+        setMsg(notifyMsg, `تم إرسال الإشعار بنجاح ✅ (وصل إلى ${pushData?.sent ?? 0} جهاز)`, true);
       }
     });
 
