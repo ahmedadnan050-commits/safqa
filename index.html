@@ -384,7 +384,27 @@
       <button type="button" id="toggleAuthMode" style="background:none;color:var(--teal);padding:4px;font-size:0.88rem;border:none;cursor:pointer;text-align:center">
         ما عندك حساب؟ أنشئ حساب جديد
       </button>
+      <button type="button" id="forgotPasswordBtn" style="background:none;color:var(--coral);padding:2px;font-size:0.84rem;border:none;cursor:pointer;text-align:center">
+        نسيت كلمة المرور؟
+      </button>
       <div id="authMsg" class="meta"></div>
+    </form>
+  </div>
+
+  <!-- نافذة تعيين كلمة مرور جديدة بعد الضغط على رابط الإيميل -->
+  <div id="resetModal" class="modal-bg">
+    <form id="resetForm" class="modal">
+      <h3 style="margin:0;color:var(--teal)">🔑 تعيين كلمة مرور جديدة</h3>
+      <p class="meta" style="margin:0">اكتب كلمة المرور الجديدة لحسابك.</p>
+      <div class="field">
+        <label>كلمة المرور الجديدة *</label>
+        <input name="new_password" type="password" required minlength="6" placeholder="6 أحرف أو أرقام على الأقل" />
+      </div>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <button id="resetSubmitBtn" type="submit" style="flex:1">حفظ كلمة المرور</button>
+        <button type="button" id="closeResetBtn" class="secondary">إلغاء</button>
+      </div>
+      <div id="resetMsg" class="meta"></div>
     </form>
   </div>
 
@@ -451,7 +471,14 @@
     const signupFields = document.getElementById('signupFields');
     const authSubmitBtn = document.getElementById('authSubmitBtn');
     const toggleAuthMode = document.getElementById('toggleAuthMode');
+    const forgotPasswordBtn = document.getElementById('forgotPasswordBtn');
     const authMsg = document.getElementById('authMsg');
+
+    const resetModal = document.getElementById('resetModal');
+    const resetForm = document.getElementById('resetForm');
+    const resetSubmitBtn = document.getElementById('resetSubmitBtn');
+    const closeResetBtn = document.getElementById('closeResetBtn');
+    const resetMsg = document.getElementById('resetMsg');
 
     const installModal = document.getElementById('installModal');
     const openInstallBtn = document.getElementById('openInstallBtn');
@@ -795,6 +822,59 @@
     });
     document.getElementById('closeAuthBtn').addEventListener('click', () => authModal.classList.remove('open'));
     toggleAuthMode.addEventListener('click', () => setAuthMode(!isSignUpMode));
+    forgotPasswordBtn.addEventListener('click', async () => {
+      const email = String(authForm.email?.value || '').trim();
+      if (!email) {
+        authMsg.textContent = 'اكتب بريدك الإلكتروني أولاً بخانة البريد ثم اضغط «نسيت كلمة المرور؟».';
+        return;
+      }
+      forgotPasswordBtn.disabled = true;
+      authMsg.textContent = 'جاري إرسال رابط استعادة كلمة المرور...';
+      try {
+        const redirectTo = window.location.origin + window.location.pathname;
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+        if (error) {
+          authMsg.textContent = `خطأ: ${error.message}`;
+        } else {
+          authMsg.textContent = 'تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني ✅ (راجع الرسائل غير المرغوب فيها Spam إذا ما وصلك).';
+        }
+      } catch (_err) {
+        authMsg.textContent = 'تعذر الاتصال بالسيرفر، حاول مرة أخرى.';
+      } finally {
+        forgotPasswordBtn.disabled = false;
+      }
+    });
+
+    closeResetBtn.addEventListener('click', () => resetModal.classList.remove('open'));
+    resetForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const newPassword = String(new FormData(resetForm).get('new_password') || '');
+      if (newPassword.length < 6) {
+        resetMsg.textContent = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.';
+        return;
+      }
+      resetSubmitBtn.disabled = true;
+      resetMsg.textContent = 'جاري حفظ كلمة المرور الجديدة...';
+      try {
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        if (error) {
+          resetMsg.textContent = `خطأ: ${error.message}`;
+          resetSubmitBtn.disabled = false;
+          return;
+        }
+        resetForm.reset();
+        resetMsg.textContent = 'تم تحديث كلمة المرور بنجاح ✅';
+        setTimeout(() => {
+          resetModal.classList.remove('open');
+          resetMsg.textContent = '';
+          resetSubmitBtn.disabled = false;
+        }, 1200);
+      } catch (_err) {
+        resetMsg.textContent = 'تعذر تحديث كلمة المرور، حاول مرة أخرى.';
+        resetSubmitBtn.disabled = false;
+      }
+    });
+
     logoutBtn.addEventListener('click', async () => {
       await supabase.auth.signOut();
     });
@@ -953,6 +1033,10 @@
     supabase.auth.onAuthStateChange((_event, session) => {
       currentUser = session?.user || null;
       updateAuthUI();
+      if (_event === 'PASSWORD_RECOVERY') {
+        resetMsg.textContent = '';
+        resetModal.classList.add('open');
+      }
     });
 
     loadListings();
