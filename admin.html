@@ -388,25 +388,7 @@
       const title = document.getElementById('notify-title').value.trim();
       const body = document.getElementById('notify-body').value.trim();
 
-       const { error } = await supabase.from('notifications').insert([{ title, body }]);
-      if (error) {
-        setMsg(notifyMsg, `خطأ: ${error.message}`, false);
-        return;
-      }
-
-      // إرسال إشعار Web Push لكل الأجهزة المشتركة
-      const { error: pushErr } = await supabase.functions.invoke('send-push-', {
-        body: { title, body, url: './index.html' }
-      });
-
-      notifyForm.reset();
-      if (pushErr) {
-        setMsg(notifyMsg, 'تم حفظ الإشعار داخل التطبيق، لكن تعذر إرسال Push للموبايلات.', true);
-      } else {
-        setMsg(notifyMsg, 'تم إرسال الإشعار بنجاح (داخل التطبيق وللموبايلات) ✅', true);
-      }
-    });
-
+       https://safqa-iq.github.io/safqa/
     initSession();
   </script>
 </body>
