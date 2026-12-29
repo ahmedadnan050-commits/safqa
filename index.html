@@ -57,7 +57,7 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
-      display: flex; flex-direction: column; gap: 8px;
+      display: flex; flex-direction: column; gap: 8px; position: relative;
     }
     .card.featured { border: 2px solid var(--coral); }
     .card-img { width: 100%; height: 150px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); background: #f9fbfa; }
@@ -74,6 +74,7 @@
     }
     .call { background: var(--teal); color: #fff; }
     .wa { background: #16A34A; color: #fff; }
+    .chat-btn { background: var(--coral); color: #fff; border: none; cursor: pointer; flex: 1; text-align: center; padding: 9px; border-radius: 9px; font-weight: 600; font-size: 0.88rem; min-width: 80px; }
     .del-btn { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; cursor: pointer; }
     .locked-contact {
       flex: 1; text-align: center; padding: 9px; border-radius: 9px;
@@ -127,17 +128,55 @@
     .notif-item p { margin: 0; font-size: 0.86rem; color: var(--text); }
     .notif-item span { font-size: 0.75rem; color: var(--muted); }
     footer {
-      max-width: 960px; margin: 12px auto 32px; padding: 14px 16px;
+      max-width: 960px; margin: 12px auto 96px; padding: 14px 16px;
       display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
       border-top: 1px solid var(--border); color: var(--muted); font-size: 0.88rem;
     }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="brand">
-      <img id="brandLogo" src="./logo-512.png" alt="صفقة" />
-      <span>صفقة</span>
+    /* شريط التنقل السفلي الثابت */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #fff; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-around;
+      padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+      z-index: 40; box-shadow: 0 -4px 18px rgba(12, 74, 66, 0.08);
+      transform: translateZ(0);
+    }
+    .bottom-nav-item {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+      padding: 4px 10px; flex: 1; border-radius: 10px;
+    }
+    .bottom-nav-item.active { color: var(--teal); }
+    .bottom-nav-item svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .bottom-nav-fab {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: var(--teal); color: #fff; border: 4px solid #fff;
+      box-shadow: 0 6px 18px rgba(12, 74, 66, 0.35);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; line-height: 1; cursor: pointer;
+      transform: translateY(-18px); flex-shrink: 0; padding: 0;
+    }
+    .bottom-nav-fab:active { transform: translateY(-16px) scale(0.96); }
+    .chat-list { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+    .chat-thread {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 3px;
+      text-align: right; width: 100%;
+    }
+    .chat-thread strong { color: var(--teal); font-size: 0.92rem; }
+    .chat-thread span { color: var(--muted); font-size: 0.8rem; }
+    .chat-messages {
+      display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+    }
+    .msg-bubble {
+      max-width: 82%; padding: 8px 11px; border-radius: 12px; font-size: 0.9rem; line-height: 1.4;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .msg-bubble.me { align-self: flex-start; background: var(--teal); color: #fff; }
+    .msg-bubble.other { align-self: flex-end; background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .msg-bubble small { font-size: 0.7rem; opacity: 0.8; }
     </div>
     <div class="header-actions">
       <button id="notifOpenBtn" class="notif-btn" type="button" title="الإشعارات">
@@ -170,6 +209,11 @@
       <button id="openAddBtn">+ إضافة عرض</button>
     </div>
 
+    <div id="viewBanner" class="filter-banner">
+      <span id="viewBannerText"></span>
+      <button id="resetViewBtn" type="button" class="secondary" style="padding:5px 10px;font-size:0.8rem">عرض الكل</button>
+    </div>
+
     <div id="listingsGrid" class="grid"></div>
   </main>
 
@@ -178,53 +222,139 @@
     <button id="openFeedbackBtn" class="secondary" type="button">💬 تواصل / شكوى / رأيك</button>
   </footer>
 
-  <!-- نافذة التواصل والشكاوى والآراء -->
+  <!-- شريط التنقل السفلي الثابت -->
+  <nav class="bottom-nav" aria-label="التنقل الرئيسي">
+    <button type="button" class="bottom-nav-item active" id="navHomeBtn">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+      <span>الرئيسية</span>
+    </button>
+
+    <button type="button" class="bottom-nav-item" id="navFavBtn">
+      <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8Z"/></svg>
+      <span>المفضلة</span>
+    </button>
+
+    <button type="button" class="bottom-nav-fab" id="navAddBtn" title="إضافة عرض جديد" aria-label="إضافة عرض جديد">+</button>
+
+    <button type="button" class="bottom-nav-item" id="navChatBtn">
+      <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>شات</span>
+    </button>
+
+    <button type="button" class="bottom-nav-item" id="navProfileBtn">
+      <svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>حسابي</span>
+    </button>
+  </nav>
+
+  <!-- نافذة إضافة عرض جديد -->
+  <div id="addModal" class="modal-bg">
+    <form id="addForm" class="modal">
+      <h3 style="margin:0;color:var(--teal)">+ إضافة عرض تصفية جديد</h3>
+      <div class="field">
+        <label>اسم الصنف / الدواء *</label>
+        <input name="title" required placeholder="مثال: أموكسيسيلين 500mg" />
+      </div>
+      <div class="field">
+        <label>اسم الصيدلية / المذخر *</label>
+        <input name="company" required placeholder="مثال: مذخر الإسراء" />
+      </div>
+      <div class="field">
+        <label>نوع الحساب *</label>
+        <select name="account_type">
+          <option value="pharmacy">صيدلية</option>
+          <option value="warehouse">مذخر</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>المحافظة *</label>
+        <select name="governorate">
+          <option value="بابل">بابل</option>
+          <option value="بغداد">بغداد</option>
+          <option value="النجف">النجف</option>
+          <option value="كربلاء">كربلاء</option>
+          <option value="البصرة">البصرة</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>تاريخ النفاذ (الاكسباير) *</label>
+        <input name="expiry" required placeholder="مثال: 08/2027" />
+      </div>
+      <div class="field">
+        <label>السعر *</label>
+        <input name="price" type="number" required placeholder="مثال: 5000" />
+      </div>
+      <div class="field">
+        <label>نسبة الخصم % (اختياري)</label>
+        <input name="discount" type="number" placeholder="مثال: 20" />
+      </div>
+      <div class="field">
+        <label>الكمية المتوفرة *</label>
+        <input name="qty" type="number" required value="1" />
+      </div>
+      <div class="field">
+        <label>رقم الهاتف *</label>
+        <input name="phone" type="tel" required placeholder="مثال: 078XXXXXXXX" />
+      </div>
+      <div class="field">
+        <label>رقم الواتساب *</label>
+        <input name="whatsapp" type="tel" required placeholder="مثال: 96478XXXXXXXX" />
+      </div>
+      <div class="field">
+        <label>صورة المنتج (اختياري - الحد الأقصى 5MB)</label>
+        <input id="imageInput" type="file" accept="image/*" />
+        <img id="imagePreview" class="img-preview" alt="معاينة الصورة" />
+      </div>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <button id="submitAddBtn" type="submit" style="flex:1">نشر العرض</button>
+        <button type="button" id="closeAddBtn" class="secondary">إلغاء</button>
+      </div>
+      <div id="formMsg" class="meta"></div>
+    </form>
+  </div>
+
+  <!-- نافذة التواصل وصندوق الشكاوى والآراء -->
   <div id="feedbackModal" class="modal-bg">
     <form id="feedbackForm" class="modal">
       <h3 style="margin:0;color:var(--teal)">💬 تواصل معنا، صندوق شكاوى أو رأيك</h3>
-
       <div class="contact-box">
         <div class="contact-row">
-          <span>📞 الهاتف / واتساب: <strong id="supportPhoneText">07838393980</strong></span>
-          <div class="contact-actions">
-            <a class="call" href="tel:07838393980">اتصال</a>
-            <a class="wa" target="_blank" rel="noopener" href="https://wa.me/9647838393980">واتساب</a>
-          </div>
+          <span>📞 الهاتف / واتساب:</span>
+          <strong dir="ltr">07838393980</strong>
+        </div>
+        <div class="contact-actions">
+          <a class="call" href="tel:07838393980">اتصال</a>
+          <a class="wa" target="_blank" rel="noopener" href="https://wa.me/9647838393980">واتساب</a>
         </div>
         <div class="contact-row">
-          <span>✉️ البريد: <strong id="supportEmailText">ahmedadnan050@gmail.com</strong></span>
-          <div class="contact-actions">
-            <button type="button" class="secondary" id="copyEmailBtn">نسخ الإيميل</button>
-          </div>
+          <span>✉️ البريد:</span>
+          <strong id="supportEmailText" dir="ltr">ahmedadnan050@gmail.com</strong>
+        </div>
+        <div class="contact-actions">
+          <button id="copyEmailBtn" type="button" class="secondary">نسخ الإيميل</button>
         </div>
       </div>
-
-      <p class="meta" style="margin:0">أو أرسل رسالتك مباشرة (رأي، شكوى، أو استفسار):</p>
-
+      <p class="meta" style="margin:2px 0 0">أو أرسل رسالتك مباشرة (رأي، شكوى، أو استفسار):</p>
       <div class="field">
         <label>نوع الرسالة *</label>
-        <select name="category" required>
+        <select name="category">
           <option value="suggestion">رأي / اقتراح تحسين</option>
-          <option value="complaint">شكوى أو إبلاغ عن مشكلة</option>
-          <option value="contact">تواصل عام</option>
+          <option value="complaint">شكوى</option>
+          <option value="contact">استفسار / تواصل عام</option>
         </select>
       </div>
-
       <div class="field">
         <label>الاسم *</label>
-        <input name="name" required placeholder="مثال: د. أحمد أو اسم الصيدلية" />
+        <input name="name" required placeholder="مثال: مذخر الإسراء" />
       </div>
-
       <div class="field">
         <label>رقم هاتف أو بريد إلكتروني للتواصل *</label>
-        <input name="contact" required placeholder="مثال: 078XXXXXXXX أو email@example.com" />
+        <input name="contact" required placeholder="مثال: 078XXXXXXXX" />
       </div>
-
       <div class="field">
         <label>الرسالة *</label>
-        <textarea name="message" required placeholder="اكتب رأيك أو تفاصيل الشكوى أو الاستفسار..."></textarea>
+        <textarea name="message" required placeholder="اكتب رسالتك هنا..."></textarea>
       </div>
-
       <div style="display:flex;gap:8px;margin-top:6px">
         <button id="submitFeedbackBtn" type="submit" style="flex:1">إرسال الرسالة</button>
         <button type="button" id="closeFeedbackBtn" class="secondary">إغلاق</button>
@@ -233,96 +363,71 @@
     </form>
   </div>
 
-  <!-- نافذة إضافة عرض جديد -->
-  <div id="addModal" class="modal-bg">
-    <form id="addForm" class="modal">
-      <h3 style="margin:0;color:var(--teal)">إضافة عرض جديد</h3>
-
-      <div class="field">
-        <label>اسم الدواء / الصنف *</label>
-        <input name="title" required placeholder="مثال: Moxilen 500mg cap" />
-      </div>
-
-      <div class="field">
-        <label>اسم الشركة أو المذخر *</label>
-        <input name="company" required placeholder="مثال: مذخر أدوية الإسراء" />
-      </div>
-
-      <div class="field">
-        <label>نوع الحساب *</label>
-        <select name="account_type" required>
-          <option value="warehouse">مذخر</option>
-          <option value="pharmacy">صيدلية</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>المحافظة *</label>
-        <select name="governorate" required>
-          <option value="بابل">بابل</option>
-          <option value="بغداد">بغداد</option>
-          <option value="النجف">النجف</option>
-          <option value="كربلاء">كربلاء</option>
-          <option value="البصرة">البصرة</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>تاريخ النفاذ (Expiry) *</label>
-        <input name="expiry" required placeholder="مثال: 06/2027" />
-      </div>
-
-      <div class="field">
-        <label>السعر (دينار عراقي) *</label>
-        <input name="price" type="number" required placeholder="مثال: 6000" />
-      </div>
-
-      <div class="field">
-        <label>نسبة الخصم % (اختياري)</label>
-        <input name="discount" type="number" placeholder="اتركه فارغاً إذا لا يوجد خصم (مثال: 20)" />
-      </div>
-
-      <div class="field">
-        <label>الكمية المتوفرة *</label>
-        <input name="qty" type="number" required placeholder="مثال: 20" />
-      </div>
-
-      <div class="field">
-        <label>رقم الهاتف للاتصال *</label>
-        <input name="phone" type="tel" required placeholder="مثال: 078XXXXXXXX" />
-      </div>
-
-      <div class="field">
-        <label>رقم الواتساب (بدون +) *</label>
-        <input name="whatsapp" type="tel" required placeholder="مثال: 96478XXXXXXXX" />
-      </div>
-
-      <div class="field">
-        <label>صورة المنتج (اختياري)</label>
-        <input id="imageInput" name="image" type="file" accept="image/*" />
-        <img id="imagePreview" class="img-preview" alt="معاينة الصورة" />
-      </div>
-
-      <div style="display:flex;gap:8px;margin-top:6px">
-        <button id="submitAddBtn" type="submit" style="flex:1">نشر العرض الآن</button>
-        <button type="button" id="closeAddBtn" class="secondary">إلغاء</button>
-      </div>
-      <div id="formMsg" class="meta"></div>
-    </form>
-  </div>
-
   <!-- نافذة الإشعارات -->
   <div id="notifModal" class="modal-bg">
     <div class="modal">
       <h3 style="margin:0;color:var(--teal)">🔔 الإشعارات</h3>
-      <button id="enablePushBtn" type="button" style="background:var(--coral);width:100%">
-        📲 تفعيل إشعارات شاشة الموبايل
-      </button>
-      <div id="pushStatus" class="meta"></div>
+      <div class="contact-box">
+        <button id="enablePushBtn" type="button" class="secondary" style="width:100%">
+          تفعيل إشعارات شاشة الموبايل
+        </button>
+        <div id="pushStatus" class="meta"></div>
+      </div>
       <div id="notifList" style="display:flex;flex-direction:column;gap:8px">
         <p class="meta">جاري تحميل الإشعارات...</p>
       </div>
       <button type="button" id="closeNotifBtn" class="secondary" style="margin-top:4px">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- نافذة حسابي (البروفايل) -->
+  <div id="profileModal" class="modal-bg">
+    <div class="modal">
+      <h3 style="margin:0;color:var(--teal)">👤 حسابي</h3>
+      <div id="profileInfo" class="install-step"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="showMyListingsBtn" type="button" style="flex:1">عرض عروضي فقط</button>
+        <button id="profileLogoutBtn" type="button" class="danger" style="flex:1">تسجيل خروج</button>
+      </div>
+      <div class="contact-box">
+        <div class="contact-row">
+          <strong>📞 الدعم / الشكاوى والمقترحات</strong>
+          <span dir="ltr" style="font-weight:700;color:var(--teal)">07838393980</span>
+        </div>
+        <div class="contact-actions">
+          <a class="call" href="tel:07838393980">اتصال</a>
+          <a class="wa" target="_blank" rel="noopener" href="https://wa.me/9647838393980">واتساب</a>
+          <button id="profileFeedbackBtn" type="button" class="secondary">إرسال شكوى أو رأي</button>
+        </div>
+      </div>
+      <button type="button" id="closeProfileBtn" class="secondary">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- نافذة صندوق المحادثات المباشرة (شات) -->
+  <div id="chatModal" class="modal-bg">
+    <div class="modal">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <h3 id="chatHeaderTitle" style="margin:0;color:var(--teal)">💬 المحادثات (شات)</h3>
+        <button id="chatBackBtn" type="button" class="secondary" style="display:none;padding:5px 10px;font-size:0.82rem">رجوع</button>
+      </div>
+
+      <!-- قائمة المحادثات -->
+      <div id="chatThreadsView" class="chat-list">
+        <p class="meta">جاري تحميل المحادثات...</p>
+      </div>
+
+      <!-- شاشة المحادثة النشطة -->
+      <div id="chatRoomView" style="display:none;flex-direction:column;gap:8px">
+        <div id="chatMessages" class="chat-messages"></div>
+        <form id="chatSendForm" style="display:flex;gap:8px">
+          <input id="chatInput" type="text" required placeholder="اكتب رسالتك هنا..." style="min-width:0;flex:1" />
+          <button type="submit" style="flex-shrink:0">إرسال</button>
+        </form>
+        <div id="chatMsgStatus" class="meta"></div>
+      </div>
+
+      <button type="button" id="closeChatBtn" class="secondary">إغلاق</button>
     </div>
   </div>
 
@@ -391,7 +496,7 @@
     </form>
   </div>
 
-  <!-- نافذة تعيين كلمة مرور جديدة بعد الضغط على رابط الإيميل -->
+  <!-- نافذة تعيين كلمة مرور جديدة -->
   <div id="resetModal" class="modal-bg">
     <form id="resetForm" class="modal">
       <h3 style="margin:0;color:var(--teal)">🔑 تعيين كلمة مرور جديدة</h3>
@@ -408,7 +513,7 @@
     </form>
   </div>
 
-  <!-- نافذة شرح تثبيت التطبيق على الموبايل -->
+  <!-- نافذة شرح تثبيت التطبيق -->
   <div id="installModal" class="modal-bg">
     <div class="modal">
       <h3 style="margin:0;color:var(--teal)">📲 تثبيت تطبيق صفقة على موبايلك</h3>
@@ -461,6 +566,7 @@
     const pushStatus = document.getElementById('pushStatus');
 
     const authOpenBtn = document.getElementById('authOpenBtn');
+    const closeAuthBtn = document.getElementById('closeAuthBtn');
     const logoutBtn = document.getElementById('logoutBtn');
     const userEmail = document.getElementById('userEmail');
     const adminLink = document.getElementById('adminLink');
@@ -485,22 +591,57 @@
     const closeInstallBtn = document.getElementById('closeInstallBtn');
     const nativeInstallBtn = document.getElementById('nativeInstallBtn');
 
+    const navHomeBtn = document.getElementById('navHomeBtn');
+    const navFavBtn = document.getElementById('navFavBtn');
+    const navAddBtn = document.getElementById('navAddBtn');
+    const navChatBtn = document.getElementById('navChatBtn');
+    const navProfileBtn = document.getElementById('navProfileBtn');
+    const viewBanner = document.getElementById('viewBanner');
+    const viewBannerText = document.getElementById('viewBannerText');
+    const resetViewBtn = document.getElementById('resetViewBtn');
+
+    const profileModal = document.getElementById('profileModal');
+    const profileInfo = document.getElementById('profileInfo');
+    const showMyListingsBtn = document.getElementById('showMyListingsBtn');
+    const profileLogoutBtn = document.getElementById('profileLogoutBtn');
+    const closeProfileBtn = document.getElementById('closeProfileBtn');
+    const profileFeedbackBtn = document.getElementById('profileFeedbackBtn');
+
+    const chatModal = document.getElementById('chatModal');
+    const chatHeaderTitle = document.getElementById('chatHeaderTitle');
+    const chatBackBtn = document.getElementById('chatBackBtn');
+    const chatThreadsView = document.getElementById('chatThreadsView');
+    const chatRoomView = document.getElementById('chatRoomView');
+    const chatMessages = document.getElementById('chatMessages');
+    const chatSendForm = document.getElementById('chatSendForm');
+    const chatInput = document.getElementById('chatInput');
+    const chatMsgStatus = document.getElementById('chatMsgStatus');
+    const closeChatBtn = document.getElementById('closeChatBtn');
+
     const ADMIN_EMAIL = 'ahmedadnan050@gmail.com';
+    const VAPID_PUBLIC_KEY = 'BD5G22CKMuRzlqBcqQr2rP4dnLqExiOVmfT3x8xeep1yMgGhG2uV_Tq9g-73Lq1aCbL5v6dnOzuyFViO7Wm6PgY';
+
     let currentUser = null;
     let allItems = [];
     let allNotifs = [];
     let isSignUpMode = false;
     let deferredPrompt = null;
-
-    function isAdmin() {
-      return (currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
+    let activeView = 'home'; // 'home' | 'fav' | 'mine'
+    let favIds = JSON.parse(localStorage.getItem('safqa_favs') || '[]');
+    let activeChatPartner = null; // { id, name, listingId, listingTitle }
+    let chatPollTimer = null;
+        const isAdmin = (currentUser.email || '').toLowerCase() === ADMIN_EMAIL;
+        adminLink.style.display = isAdmin ? 'inline-block' : 'none';
+      } else {
+        authOpenBtn.style.display = 'inline-block';
+        logoutBtn.style.display = 'none';
+        userEmail.style.display = 'none';
+        adminLink.style.display = 'none';
+      }
+      render();
     }
 
-    function canManageItem(item) {
-      return Boolean(currentUser && (item.user_id === currentUser.id || isAdmin()));
-    }
-
-    function openAuthModal(hintText = '') {
+    function openAuthModal(hintText) {
       authMsg.textContent = '';
       if (hintText) authHint.textContent = hintText;
       authModal.classList.add('open');
@@ -508,26 +649,144 @@
 
     function setAuthMode(signUp) {
       isSignUpMode = signUp;
-      signupFields.classList.toggle('show', signUp);
       authTitle.textContent = signUp ? 'إنشاء حساب جديد' : 'تسجيل الدخول';
       authSubmitBtn.textContent = signUp ? 'إنشاء الحساب' : 'تسجيل الدخول';
-      toggleAuthMode.textContent = signUp ? 'عندك حساب؟ سجّل دخول' : 'ما عندك حساب؟ أنشئ حساب جديد';
+      toggleAuthMode.textContent = signUp ? 'عندك حساب بالفعل؟ سجّل دخول' : 'ما عندك حساب؟ أنشئ حساب جديد';
+      signupFields.classList.toggle('show', signUp);
       authMsg.textContent = '';
     }
 
-    function updateAuthUI() {
-      if (currentUser) {
-        userEmail.textContent = currentUser.user_metadata?.full_name || currentUser.email || '';
-        userEmail.style.display = 'inline-block';
-        authOpenBtn.style.display = 'none';
-        logoutBtn.style.display = 'inline-block';
-        adminLink.style.display = isAdmin() ? 'inline-block' : 'none';
-      } else {
-        userEmail.style.display = 'none';
-        authOpenBtn.style.display = 'inline-block';
-        logoutBtn.style.display = 'none';
-        adminLink.style.display = 'none';
+    authOpenBtn.addEventListener('click', () => {
+      setAuthMode(false);
+      openAuthModal('سجّل دخولك أو أنشئ حساباً حتى تكدر تنشر عروض أو تتواصل ويا المذاخر والصيدليات.');
+    });
+    closeAuthBtn.addEventListener('click', () => authModal.classList.remove('open'));
+    toggleAuthMode.addEventListener('click', () => setAuthMode(!isSignUpMode));
+    logoutBtn.addEventListener('click', async () => {
+      await supabase.auth.signOut();
+    });
+
+    forgotPasswordBtn.addEventListener('click', async () => {
+      const email = String(authForm.email.value || '').trim();
+      if (!email) {
+        authMsg.textContent = 'اكتب بريدك الإلكتروني أولاً ثم اضغط «نسيت كلمة المرور؟».';
+        return;
       }
+      authMsg.textContent = 'جاري إرسال رابط إعادة التعيين...';
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname
+      });
+      authMsg.textContent = error
+        ? `خطأ: ${error.message}`
+        : 'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.';
+    });
+
+    closeResetBtn.addEventListener('click', () => resetModal.classList.remove('open'));
+    resetForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      resetSubmitBtn.disabled = true;
+      resetMsg.textContent = 'جاري حفظ كلمة المرور...';
+      const newPassword = String(new FormData(resetForm).get('new_password') || '');
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      resetSubmitBtn.disabled = false;
+      if (error) {
+        resetMsg.textContent = `خطأ: ${error.message}`;
+        return;
+      }
+      resetMsg.textContent = 'تم تحديث كلمة المرور بنجاح ✅';
+      setTimeout(() => {
+        resetModal.classList.remove('open');
+        resetForm.reset();
+        resetMsg.textContent = '';
+      }, 900);
+    });
+
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authMsg.textContent = isSignUpMode ? 'جاري إنشاء الحساب...' : 'جاري تسجيل الدخول...';
+      const fd = new FormData(authForm);
+      const email = String(fd.get('email') || '').trim();
+      const password = String(fd.get('password') || '');
+
+      try {
+        const result = isSignUpMode
+          ? await supabase.auth.signUp({
+              email,
+              password,
+              options: {
+                data: {
+                  full_name: String(fd.get('full_name') || '').trim(),
+                  account_type: String(fd.get('account_type') || 'pharmacy'),
+                  entity_name: String(fd.get('entity_name') || '').trim(),
+                  phone: String(fd.get('phone') || '').trim(),
+                  governorate: String(fd.get('governorate') || 'بابل'),
+                  address: String(fd.get('address') || '').trim()
+                }
+              }
+            })
+          : await supabase.auth.signInWithPassword({ email, password });
+
+        if (result.error) {
+          authMsg.textContent = `خطأ: ${result.error.message}`;
+          return;
+        }
+
+        authForm.reset();
+        if (isSignUpMode && !result.data.session) {
+          authMsg.textContent = 'تم إنشاء حسابك بنجاح! أرسلنا رسالة تفعيل إلى بريدك الإلكتروني، يرجى فتحها وتأكيد الحساب ثم تسجيل الدخول.';
+          return;
+        }
+        authModal.classList.remove('open');
+        authMsg.textContent = '';
+      } catch (_err) {
+        authMsg.textContent = 'تعذر الاتصال بالسيرفر، حاول مرة أخرى.';
+      }
+    });
+
+    // تثبيت التطبيق (PWA)
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (nativeInstallBtn) nativeInstallBtn.style.display = 'block';
+    });
+    openInstallBtn.addEventListener('click', () => installModal.classList.add('open'));
+    closeInstallBtn.addEventListener('click', () => installModal.classList.remove('open'));
+    if (nativeInstallBtn) {
+      nativeInstallBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        nativeInstallBtn.style.display = 'none';
+      });
+    }
+
+    function setActiveView(view) {
+      activeView = view;
+      [navHomeBtn, navFavBtn, navProfileBtn].forEach((el) => el.classList.remove('active'));
+      if (view === 'home') {
+        navHomeBtn.classList.add('active');
+        viewBanner.classList.remove('show');
+      } else if (view === 'fav') {
+        navFavBtn.classList.add('active');
+        viewBannerText.textContent = '❤️ العروض المحفوظة في المفضلة';
+        viewBanner.classList.add('show');
+      } else if (view === 'mine') {
+        navProfileBtn.classList.add('active');
+        viewBannerText.textContent = '📦 عروضي المنشورة';
+        viewBanner.classList.add('show');
+      }
+      render();
+    }
+
+    function toggleFav(id) {
+      const sid = String(id);
+      if (favIds.includes(sid)) {
+        favIds = favIds.filter((x) => x !== sid);
+      } else {
+        favIds.push(sid);
+      }
+      localStorage.setItem('safqa_favs', JSON.stringify(favIds));
       render();
     }
 
@@ -561,9 +820,6 @@
       });
     }
 
-    // تم وضع مفتاح VAPID Public Key الخاص بك
-    const VAPID_PUBLIC_KEY = 'BD5G22CKMuRzlqBcqQr2rP4dnLqExiOVmfT3x8xeep1yMgGhG2uV_Tq9g-73Lq1aCbL5v6dnOzuyFViO7Wm6PgY';
-
     function urlBase64ToUint8Array(base64String) {
       const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
       const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -577,11 +833,6 @@
           pushStatus.textContent = 'متصفحك ما يدعم إشعارات Push (بالآيفون لازم تثبّت التطبيق على الشاشة الرئيسية أولاً).';
           return;
         }
-        if (VAPID_PUBLIC_KEY.includes('PUT_YOUR_')) {
-          pushStatus.textContent = 'لازم تخلّي VAPID_PUBLIC_KEY الحقيقي داخل index.html أولاً.';
-          return;
-        }
-
         enablePushBtn.disabled = true;
         pushStatus.textContent = 'جاري طلب الإذن...';
 
@@ -677,18 +928,28 @@
       const q = searchInput.value.trim().toLowerCase();
       const gov = govFilter.value;
       const items = allItems.filter((item) => {
+        if (activeView === 'fav' && !favIds.includes(String(item.id))) return false;
+        if (activeView === 'mine' && (!currentUser || item.user_id !== currentUser.id)) return false;
         const matchGov = !gov || item.governorate === gov;
         const matchQ = !q || item.title.toLowerCase().includes(q) || item.company.toLowerCase().includes(q);
         return matchGov && matchQ;
       });
 
       if (!items.length) {
-        grid.innerHTML = '<p class="meta">لا توجد عروض متاحة حالياً.</p>';
+        const emptyMsg = activeView === 'fav'
+          ? 'لا توجد عروض في المفضلة بعد. اضغط على علامة ❤️ فوق أي عرض لحفظه هنا.'
+          : activeView === 'mine'
+            ? 'لا توجد عروض منشورة بحسابك حالياً.'
+            : 'لا توجد عروض متاحة حالياً.';
+        grid.innerHTML = `<p class="meta">${emptyMsg}</p>`;
         return;
       }
 
-      grid.innerHTML = items.map((item) => `
+      grid.innerHTML = items.map((item) => {
+        const isFav = favIds.includes(String(item.id));
+        return `
         <article class="card ${item.is_featured ? 'featured' : ''}">
+          <button type="button" class="fav-btn" data-fav-id="${item.id}" title="${isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}">${isFav ? '❤️' : '🤍'}</button>
           ${item.image_url ? `<img class="card-img" src="${item.image_url}" alt="${item.title}" loading="lazy" />` : ''}
           <div>
             <span class="badge">${item.account_type === 'warehouse' ? 'مذخر' : 'صيدلية'}</span>
@@ -703,13 +964,34 @@
             ${currentUser ? `
               <a class="call" href="tel:${item.phone}">اتصال</a>
               <a class="wa" target="_blank" rel="noopener" href="https://wa.me/${String(item.whatsapp || '').replace(/\D/g, '')}">واتساب</a>
+              ${item.user_id && item.user_id !== currentUser.id ? `<button type="button" class="chat-btn" data-chat-uid="${item.user_id}" data-chat-name="${item.company}" data-chat-lid="${item.id}" data-chat-ltitle="${item.title}">💬 شات</button>` : ''}
               ${canManageItem(item) ? `<button type="button" class="del-btn" data-delete-id="${item.id}">حذف</button>` : ''}
             ` : `
               <button type="button" class="locked-contact" data-require-auth="1">🔒 سجّل دخول للتواصل</button>
             `}
           </div>
         </article>
-      `).join('');
+      `;
+      }).join('');
+
+      grid.querySelectorAll('[data-fav-id]').forEach((btn) => {
+        btn.addEventListener('click', () => toggleFav(btn.getAttribute('data-fav-id')));
+      });
+
+      grid.querySelectorAll('[data-chat-uid]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          openChatWith({
+            id: btn.getAttribute('data-chat-uid'),
+            name: btn.getAttribute('data-chat-name') || 'مستخدم',
+            listingId: btn.getAttribute('data-chat-lid'),
+            listingTitle: btn.getAttribute('data-chat-ltitle') || ''
+          });
+        });
+      });
+
+      grid.querySelectorAll('[data-require-auth]').forEach((btn) => {
+        btn.addEventListener('click', () => openAuthModal('لازم تسجّل دخول حتى يظهرلك رقم الاتصال والواتساب والشات.'));
+      });
 
       grid.querySelectorAll('[data-require-auth]').forEach((btn) => {
         btn.addEventListener('click', () => openAuthModal('لازم تسجّل دخول حتى يظهرلك رقم الاتصال والواتساب.'));
@@ -816,125 +1098,203 @@
     });
     document.getElementById('closeAddBtn').addEventListener('click', () => modal.classList.remove('open'));
 
-    authOpenBtn.addEventListener('click', () => {
-      setAuthMode(false);
-      openAuthModal();
+    // أحداث شريط التنقل السفلي الثابت
+    navHomeBtn.addEventListener('click', () => {
+      setActiveView('home');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
-    document.getElementById('closeAuthBtn').addEventListener('click', () => authModal.classList.remove('open'));
-    toggleAuthMode.addEventListener('click', () => setAuthMode(!isSignUpMode));
-    forgotPasswordBtn.addEventListener('click', async () => {
-      const email = String(authForm.email?.value || '').trim();
-      if (!email) {
-        authMsg.textContent = 'اكتب بريدك الإلكتروني أولاً بخانة البريد ثم اضغط «نسيت كلمة المرور؟».';
+    navFavBtn.addEventListener('click', () => {
+      setActiveView('fav');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    navAddBtn.addEventListener('click', () => {
+      document.getElementById('openAddBtn').click();
+    });
+    navChatBtn.addEventListener('click', () => {
+      if (!currentUser) {
+        openAuthModal('سجّل دخولك حتى تكدر تفتح الشات وتتواصل ويا أصحاب العروض.');
         return;
       }
-      forgotPasswordBtn.disabled = true;
-      authMsg.textContent = 'جاري إرسال رابط استعادة كلمة المرور...';
-      try {
-        const redirectTo = window.location.origin + window.location.pathname;
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
-        if (error) {
-          authMsg.textContent = `خطأ: ${error.message}`;
-        } else {
-          authMsg.textContent = 'تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني ✅ (راجع الرسائل غير المرغوب فيها Spam إذا ما وصلك).';
-        }
-      } catch (_err) {
-        authMsg.textContent = 'تعذر الاتصال بالسيرفر، حاول مرة أخرى.';
-      } finally {
-        forgotPasswordBtn.disabled = false;
-      }
+      openChatInbox();
     });
-
-    closeResetBtn.addEventListener('click', () => resetModal.classList.remove('open'));
-    resetForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const newPassword = String(new FormData(resetForm).get('new_password') || '');
-      if (newPassword.length < 6) {
-        resetMsg.textContent = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.';
+    navProfileBtn.addEventListener('click', () => {
+      if (!currentUser) {
+        openAuthModal('سجّل دخولك أو أنشئ حساباً لعرض ملفك الشخصي وعروضك.');
         return;
       }
-      resetSubmitBtn.disabled = true;
-      resetMsg.textContent = 'جاري حفظ كلمة المرور الجديدة...';
-      try {
-        const { error } = await supabase.auth.updateUser({ password: newPassword });
-        if (error) {
-          resetMsg.textContent = `خطأ: ${error.message}`;
-          resetSubmitBtn.disabled = false;
-          return;
-        }
-        resetForm.reset();
-        resetMsg.textContent = 'تم تحديث كلمة المرور بنجاح ✅';
-        setTimeout(() => {
-          resetModal.classList.remove('open');
-          resetMsg.textContent = '';
-          resetSubmitBtn.disabled = false;
-        }, 1200);
-      } catch (_err) {
-        resetMsg.textContent = 'تعذر تحديث كلمة المرور، حاول مرة أخرى.';
-        resetSubmitBtn.disabled = false;
-      }
+      const meta = currentUser.user_metadata || {};
+      const myCount = allItems.filter((x) => x.user_id === currentUser.id).length;
+      profileInfo.innerHTML = `
+        <strong>${meta.full_name || 'مستخدم صفقة'}</strong><br/>
+        <span class="meta">${currentUser.email || ''}</span><br/>
+        <span>الجهة: <strong>${meta.entity_name || '-'}</strong> (${meta.account_type === 'warehouse' ? 'مذخر' : 'صيدلية'})</span><br/>
+        <span>المحافظة: <strong>${meta.governorate || '-'}</strong></span><br/>
+        <span>عدد عروضي المنشورة: <strong>${myCount}</strong></span>
+      `;
+      profileModal.classList.add('open');
     });
-
-    logoutBtn.addEventListener('click', async () => {
+    resetViewBtn.addEventListener('click', () => setActiveView('home'));
+    closeProfileBtn.addEventListener('click', () => profileModal.classList.remove('open'));
+    showMyListingsBtn.addEventListener('click', () => {
+      profileModal.classList.remove('open');
+      setActiveView('mine');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    profileLogoutBtn.addEventListener('click', async () => {
+      profileModal.classList.remove('open');
       await supabase.auth.signOut();
     });
+    if (profileFeedbackBtn) {
+      profileFeedbackBtn.addEventListener('click', () => {
+        profileModal.classList.remove('open');
+        openFeedbackBtn.click();
+      });
+    }
 
-    openInstallBtn.addEventListener('click', () => installModal.classList.add('open'));
-    closeInstallBtn.addEventListener('click', () => installModal.classList.remove('open'));
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      nativeInstallBtn.style.display = 'block';
-    });
-    nativeInstallBtn.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      nativeInstallBtn.style.display = 'none';
-      installModal.classList.remove('open');
-    });
-
-    authForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      authMsg.textContent = 'جاري المعالجة...';
-      const fd = new FormData(authForm);
-      const email = String(fd.get('email') || '').trim();
-      const password = String(fd.get('password') || '');
-
-      try {
-        const result = isSignUpMode
-          ? await supabase.auth.signUp({
-              email,
-              password,
-              options: {
-                data: {
-                  full_name: String(fd.get('full_name') || '').trim(),
-                  account_type: String(fd.get('account_type') || 'pharmacy'),
-                  entity_name: String(fd.get('entity_name') || '').trim(),
-                  phone: String(fd.get('phone') || '').trim(),
-                  governorate: String(fd.get('governorate') || ''),
-                  address: String(fd.get('address') || '').trim()
-                }
-              }
-            })
-          : await supabase.auth.signInWithPassword({ email, password });
-
-        if (result.error) {
-          authMsg.textContent = `خطأ: ${result.error.message}`;
-          return;
-        }
-
-        authForm.reset();
-        if (isSignUpMode && !result.data.session) {
-          authMsg.textContent = 'تم إنشاء حسابك بنجاح! أرسلنا رسالة تفعيل إلى بريدك الإلكتروني، يرجى فتحها وتأكيد الحساب ثم تسجيل الدخول.';
-          return;
-        }
-        authModal.classList.remove('open');
-        authMsg.textContent = '';
-      } catch (_err) {
-        authMsg.textContent = 'تعذر الاتصال بالسيرفر، حاول مرة أخرى.';
+    // دوال الشات المباشر داخل التطبيق
+    function stopChatPolling() {
+      if (chatPollTimer) {
+        clearInterval(chatPollTimer);
+        chatPollTimer = null;
       }
+    }
+
+    function openChatInbox() {
+      activeChatPartner = null;
+      stopChatPolling();
+      chatHeaderTitle.textContent = '💬 المحادثات (شات)';
+      chatBackBtn.style.display = 'none';
+      chatRoomView.style.display = 'none';
+      chatThreadsView.style.display = 'flex';
+      chatMsgStatus.textContent = '';
+      chatModal.classList.add('open');
+      loadChatThreads();
+    }
+
+    function openChatWith(partner) {
+      if (!currentUser) {
+        openAuthModal('سجّل دخولك حتى تكدر تراسل صاحب العرض.');
+        return;
+      }
+      activeChatPartner = partner;
+      chatHeaderTitle.textContent = `💬 ${partner.name}`;
+      chatBackBtn.style.display = 'inline-block';
+      chatThreadsView.style.display = 'none';
+      chatRoomView.style.display = 'flex';
+      chatMsgStatus.textContent = '';
+      chatModal.classList.add('open');
+      loadChatMessages();
+      stopChatPolling();
+      chatPollTimer = setInterval(loadChatMessages, 4000);
+    }
+
+    async function loadChatThreads() {
+      if (!currentUser) return;
+      chatThreadsView.innerHTML = '<p class="meta">جاري تحميل المحادثات...</p>';
+      const { data, error } = await supabase
+        .from('messages')
+        .select('*')
+        .or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        chatThreadsView.innerHTML = `<p class="meta">تعذر تحميل المحادثات: ${error.message}</p>`;
+        return;
+      }
+      if (!data || !data.length) {
+        chatThreadsView.innerHTML = '<p class="meta">لا توجد محادثات بعد. اضغط زر «💬 شات» داخل أي عرض لبدء محادثة مباشرة ويا صاحب العرض.</p>';
+        return;
+      }
+
+      const map = new Map();
+      for (const m of data) {
+        const otherId = m.sender_id === currentUser.id ? m.receiver_id : m.sender_id;
+        const otherName = m.sender_id === currentUser.id ? (m.receiver_name || 'مستخدم') : (m.sender_name || 'مستخدم');
+        if (!map.has(otherId)) {
+          map.set(otherId, { id: otherId, name: otherName, lastBody: m.body, listingId: m.listing_id, listingTitle: m.listing_title || '' });
+        }
+      }
+
+      chatThreadsView.innerHTML = [...map.values()].map((t) => `
+        <button type="button" class="chat-thread" data-open-thread="${t.id}" data-thread-name="${t.name}" data-thread-lid="${t.listingId || ''}" data-thread-ltitle="${t.listingTitle || ''}">
+          <strong>${t.name}</strong>
+          <span>${t.lastBody}</span>
+        </button>
+      `).join('');
+
+      chatThreadsView.querySelectorAll('[data-open-thread]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          openChatWith({
+            id: btn.getAttribute('data-open-thread'),
+            name: btn.getAttribute('data-thread-name') || 'مستخدم',
+            listingId: btn.getAttribute('data-thread-lid') || null,
+            listingTitle: btn.getAttribute('data-thread-ltitle') || ''
+          });
+        });
+      });
+    }
+
+    async function loadChatMessages() {
+      if (!currentUser || !activeChatPartner) return;
+      const otherId = activeChatPartner.id;
+      const { data, error } = await supabase
+        .from('messages')
+        .select('*')
+        .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${otherId}),and(sender_id.eq.${otherId},receiver_id.eq.${currentUser.id})`)
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        chatMessages.innerHTML = `<p class="meta">تعذر تحميل الرسائل: ${error.message}</p>`;
+        return;
+      }
+      if (!data || !data.length) {
+        chatMessages.innerHTML = '<p class="meta">ابدأ المحادثة الآن بإرسال رسالة.</p>';
+        return;
+      }
+
+      chatMessages.innerHTML = data.map((m) => {
+        const isMe = m.sender_id === currentUser.id;
+        return `
+          <div class="msg-bubble ${isMe ? 'me' : 'other'}">
+            <span>${m.body}</span>
+            <small>${m.created_at ? new Date(m.created_at).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }) : ''}</small>
+          </div>
+        `;
+      }).join('');
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    chatSendForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser || !activeChatPartner) return;
+      const body = chatInput.value.trim();
+      if (!body) return;
+
+      chatMsgStatus.textContent = 'جاري الإرسال...';
+      const myName = currentUser.user_metadata?.entity_name || currentUser.user_metadata?.full_name || currentUser.email || 'مستخدم';
+      const { error } = await supabase.from('messages').insert({
+        listing_id: activeChatPartner.listingId || null,
+        listing_title: activeChatPartner.listingTitle || null,
+        sender_id: currentUser.id,
+        sender_name: myName,
+        receiver_id: activeChatPartner.id,
+        receiver_name: activeChatPartner.name,
+        body
+      });
+
+      if (error) {
+        chatMsgStatus.textContent = `تعذر الإرسال: ${error.message}`;
+        return;
+      }
+      chatInput.value = '';
+      chatMsgStatus.textContent = '';
+      loadChatMessages();
+    });
+
+    chatBackBtn.addEventListener('click', openChatInbox);
+    closeChatBtn.addEventListener('click', () => {
+      stopChatPolling();
+      chatModal.classList.remove('open');
     });
 
     form.addEventListener('submit', async (e) => {
